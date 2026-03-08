@@ -1,0 +1,66 @@
+# Reference: <https://postmarketos.org/vendorkernel>
+# Kernel config based on: arch/arm64/configs/vendor/kona-perf_defconfig
+
+maintainer=""
+pkgname=linux-oneplus-lemonades
+pkgver=4.19.325
+pkgrel=0
+pkgdesc="OnePlus 9R kernel fork"
+arch="aarch64"
+_carch="arm64"
+_flavor="oneplus-lemonades"
+url="https://kernel.org"
+license="GPL-2.0-only"
+options="!strip !check !tracedeps pmb:cross-native"
+makedepends="
+	bash
+	bc
+	binutils
+	bison
+	clang
+	devicepkg-dev
+	findutils
+	flex
+	linux-headers
+	openssl-dev
+	perl
+	xz
+"
+# Source
+_repository="android_kernel_oneplus_sm8250"
+_commit="0970a5d23405622c10bc4ff60ef0ba30499611e1"
+_config="config-$_flavor.$arch"
+source="
+	$pkgname-$_commit.tar.gz::https://github.com/LineageOS/$_repository/archive/$_commit.tar.gz
+	$_config
+	00-dts.patch
+"
+builddir="$srcdir/$_repository-$_commit"
+_outdir="out"
+
+export CC="clang"
+export HOSTCC="clang"
+
+prepare() {
+	default_prepare
+	REPLACE_GCCH=0 . downstreamkernel_prepare
+}
+
+build() {
+	unset LDFLAGS
+	make O="$_outdir" ARCH="$_carch" CC="${CC:-gcc}" \
+		KBUILD_BUILD_VERSION="$((pkgrel + 1 ))-postmarketOS"
+}
+
+package() {
+	downstreamkernel_package "$builddir" "$pkgdir" "$_carch" \
+		"$_flavor" "$_outdir"
+	make dtbs_install O="$_outdir" ARCH="$_carch" \
+		INSTALL_DTBS_PATH="$pkgdir"/boot/dtbs
+}
+
+sha512sums="
+3060fbb172af1954a5f7c5c18a0a2732b1bb47852ad12822a090eab5dd660ca7f3bbc626ebe35ba2a7626625ad37087244c0502fa90411dd1a9654e7b4f9ef99  linux-oneplus-lemonades-0970a5d23405622c10bc4ff60ef0ba30499611e1.tar.gz
+059379d2feeaba50645629530c74338cf1bed229943349d89bd0811d1264731f165e8cc9bbe96bc44485e66e6df3c5ffea5fd82a429ff167440c7c13ba224cc4  config-oneplus-lemonades.aarch64
+59acd57e7e56fd7ebf2bbd5c8db5fa62e6a6b76c793954ea6da5d761feb0d3fb1eb25ee928047590811ce3247cda8ece544ea2dee13c4e2dd70400f19bbd9a01  00-dts.patch
+"
